@@ -32,7 +32,15 @@ fs.mkdirSync(stateDir, { recursive: true });
 fs.writeFileSync(path.join(linkDir, 'a'), 'hello A\n');
 fs.writeFileSync(path.join(linkDir, 'a.cnt'), '0000000001\n');
 fs.writeFileSync(keepDshfix, 'do not delete me\n');
-fs.symlinkSync('tawcroot:link:a', linkA);
+
+// Some hosts (proot on FUSE-backed storage) reject symlink creation outright;
+// the script under test still needs a real symlink fixture, so skip cleanly.
+try {
+  fs.symlinkSync('tawcroot:link:a', linkA);
+} catch (err) {
+  console.log('skipped - symlink unsupported in this environment (' + err.code + ')');
+  process.exit(0);
+}
 
 let helperWorks = false;
 try {
