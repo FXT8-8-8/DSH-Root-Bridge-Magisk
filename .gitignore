@@ -1,0 +1,8 @@
+webroot/status.txt
+webroot/overlay.txt
+webroot/bootguard.txt
+webroot/txn.txt
+webroot/donestats.txt
+webroot/error-log.txt
+webroot/audit-log.txt
+*.zip
