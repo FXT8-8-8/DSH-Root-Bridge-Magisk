@@ -9,7 +9,7 @@
 [![Downloads](https://img.shields.io/github/downloads/KunLunZhu/DSH-Root-Bridge/total?style=flat-square&color=2bb8e6)](https://github.com/KunLunZhu/DSH-Root-Bridge/releases)
 [![Platform](https://img.shields.io/badge/platform-Magisk%20%2F%20KernelSU%20%2F%20SukiSU-6d5dfc?style=flat-square)](#安装)
 
-作者：渣男 · 当前版本：v3.17.2
+作者：渣男 · 当前版本：v3.17.2-magisk（面具/Magisk 适配版）
 
 > **v3.17.2 更新：** 修复一个会让 DSH Go 起不来的问题：DSH Go 新建 profile 时，配置文件默认有一行 `[]`，模块以前直接往后面加提示词，把文件写坏了。现在会先去掉这行再写，已经被旧版本写坏的配置也会自动修好；卸载时也不会再动到 DSH 后加进同一列表的其他插件行。
 
@@ -41,7 +41,7 @@
 
 ## 安装
 
-1. 在 [Releases](https://github.com/KunLunZhu/DSH-Root-Bridge/releases/latest) 下载 `DSH-Root-Bridge-v3.17.2.zip`
+1. 在 [Releases](https://github.com/KunLunZhu/DSH-Root-Bridge/releases/latest) 下载 `DSH-Root-Bridge-v3.17.2-magisk.zip`（面具/Magisk 专用版；KernelSU / SukiSU 用户下载不带 `-magisk` 后缀的通用版）
 2. 在 Magisk（面具）/ KernelSU / SukiSU 里刷入
 3. 重启手机
 4. 启动或重启 DSH Go
