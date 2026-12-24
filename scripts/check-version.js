@@ -32,15 +32,21 @@ const vm = prop.match(/^version=(.+)$/m);
 const cm = prop.match(/^versionCode=(\d+)$/m);
 const version = vm ? vm[1].trim() : '';
 const code = cm ? Number(cm[1]) : NaN;
-if (!/^v\d+\.\d+\.\d+$/.test(version)) errors.push(`module.prop: invalid version ${JSON.stringify(version)}`);
+// Magisk builds use a `-magisk` suffix and ship without update.json (the
+// upstream KSU update channel must not overwrite this build).
+const magiskSuffix = version.endsWith('-magisk');
+if (!/^v\d+\.\d+\.\d+(-magisk)?$/.test(version)) errors.push(`module.prop: invalid version ${JSON.stringify(version)}`);
 if (!Number.isInteger(code)) errors.push('module.prop: invalid versionCode');
 if (!errors.length) {
-  const bare = version.slice(1);
-  const update = JSON.parse(read('update.json'));
-  expect('update.json', 'version', update.version, version);
-  expect('update.json', 'versionCode', update.versionCode, code);
-  expect('update.json', 'zipUrl', update.zipUrl,
-    `https://github.com/KunLunZhu/DSH-Root-Bridge/releases/download/${version}/DSH-Root-Bridge-${version}.zip`);
+  const bare = version.replace(/-magisk$/, '').slice(1);
+  const hasUpdate = fs.existsSync(path.join(repoRoot, 'update.json'));
+  if (hasUpdate) {
+    const update = JSON.parse(read('update.json'));
+    expect('update.json', 'version', update.version, version);
+    expect('update.json', 'versionCode', update.versionCode, code);
+    expect('update.json', 'zipUrl', update.zipUrl,
+      `https://github.com/KunLunZhu/DSH-Root-Bridge/releases/download/${version}/DSH-Root-Bridge-${version}.zip`);
+  }
 
   const customize = read('customize.sh');
   expectIncludes('customize.sh', 'install banner', customize, `DSH Root Bridge ${version}: installing`);
