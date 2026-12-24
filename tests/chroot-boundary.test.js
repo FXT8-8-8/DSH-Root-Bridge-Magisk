@@ -62,7 +62,15 @@ const install = read('accel-install.sh');
 assert.doesNotMatch(install, /chroot "\$ROOTFS"/);
 assert.match(install, /resolve_guest_path/);
 
+const { execFileSync } = require('node:child_process');
 assert.ok(fs.existsSync(path.join(repoRoot, 'bin', 'dsh-chroot-helper')));
-assert.ok((fs.statSync(path.join(repoRoot, 'bin', 'dsh-chroot-helper')).mode & 0o111) !== 0);
+// FUSE-backed checkouts do not preserve the exec bit on disk; the committed
+// index mode is what a real checkout (and the release zip via customize.sh
+// set_perm) will actually use.
+const helperMode = execFileSync('git', ['ls-files', '-s', 'bin/dsh-chroot-helper'], {
+  encoding: 'utf8',
+  cwd: repoRoot,
+}).trim().split(/\s+/)[0];
+assert.equal(helperMode, '100755', 'bin/dsh-chroot-helper must be committed executable');
 
 console.log('passed chroot boundary checks');

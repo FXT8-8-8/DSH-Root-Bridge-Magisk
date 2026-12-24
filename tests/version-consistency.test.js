@@ -26,9 +26,11 @@ console.log('ok - current tree version references agree');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-version-test-'));
 try {
   const files = [
-    'module.prop', 'update.json', 'customize.sh', 'webroot/index.html',
+    'module.prop', 'customize.sh', 'webroot/index.html',
     'share/root-bridge-prompt.js', 'lib/worker-sync.sh', 'README.md', 'README_EN.md',
   ];
+  const hasUpdate = fs.existsSync(path.join(repoRoot, 'update.json'));
+  if (hasUpdate) files.push('update.json');
   for (const rel of files) {
     fs.mkdirSync(path.dirname(path.join(tmp, rel)), { recursive: true });
     fs.copyFileSync(path.join(repoRoot, rel), path.join(tmp, rel));
