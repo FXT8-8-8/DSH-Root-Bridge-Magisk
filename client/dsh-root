@@ -1,0 +1,78 @@
+#!/bin/sh
+set -u
+
+LIB=${DSH_ROOT_LIB:-/usr/local/lib/dshroot/lib.sh}
+. "$LIB" || exit 126
+
+if [ "${DSH_CHROOT_ACTIVE:-}" = 1 ]; then
+  echo "dsh-root: 已经在 chroot 任务中，不能嵌套提交 root 任务" >&2
+  exit 126
+fi
+
+if [ ! -d "$dsh_channel" ] || ! dsh_ready; then
+  echo "dsh-root: root bridge is not ready ($dsh_channel)" >&2
+  exit 126
+fi
+
+if [ "$#" -ge 1 ] && [ "$1" = "--status" ]; then
+  [ "$#" -eq 2 ] || { echo "usage: dsh-root --status JOB_ID" >&2; exit 2; }
+  id=$2
+  if [ -f "$dsh_done/$id/rc" ]; then
+    dsh_emit_result "$id"
+    exit $?
+  fi
+  if [ -d "$dsh_running/$id" ]; then
+    echo "running: $id" >&2
+    exit 3
+  fi
+  if [ -d "$dsh_queue_root/$id" ] || [ -d "$dsh_queue_chroot/$id" ]; then
+    echo "queued: $id" >&2
+    exit 3
+  fi
+  echo "unknown job: $id" >&2
+  exit 2
+fi
+
+timeout=$(dsh_timeout_default)
+case "$timeout" in
+  ''|*[!0-9]*) echo "dsh-root: DSH_ROOT_TIMEOUT must be an integer" >&2; exit 2 ;;
+esac
+[ "$timeout" -ge 1 ] && [ "$timeout" -le 86400 ] || {
+  echo "dsh-root: DSH_ROOT_TIMEOUT out of range (1..86400)" >&2
+  exit 2
+}
+
+id=$(dsh_new_id)
+job=$(dsh_begin_job "$id") || {
+  echo "dsh-root: failed to create job" >&2
+  exit 126
+}
+
+printf '%s\n' "shell" > "$job/kind" || exit 126
+printf '%s\n' "$timeout" > "$job/timeout" || exit 126
+
+if [ "$#" -gt 0 ]; then
+  printf '%s\n' "$*" > "$job/script" || exit 126
+else
+  cat > "$job/script" || exit 126
+fi
+
+dsh_submit_job "$job" "$id" root || {
+  rm -rf "$job"
+  echo "dsh-root: failed to submit job" >&2
+  exit 126
+}
+
+if ! dsh_wait_done "$id" $((timeout + 30)); then
+  if [ -d "$dsh_queue_root/$id" ]; then
+    echo "dsh-root: 仍在排队（job=$id），稍后会自动执行；先用 dsh-root --status $id 查状态，不要重复提交" >&2
+  elif [ -d "$dsh_running/$id" ]; then
+    echo "dsh-root: 仍在运行（job=$id）；用 dsh-root --status $id 查状态，不要重复提交" >&2
+  else
+    echo "dsh-root: 还没有结果（job=$id）；先用 dsh-root --status $id 查状态，不要重复提交" >&2
+  fi
+  exit 125
+fi
+
+dsh_emit_result "$id"
+exit $?
