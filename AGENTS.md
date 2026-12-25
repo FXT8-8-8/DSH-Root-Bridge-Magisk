@@ -2,7 +2,10 @@
 
 > 新会话只读本文件即可开工。全局规则（`/root/.dsh/AGENTS.md`）已自动注入，本文件只补项目事实。
 
-## 目标
+## 一键跟版（用户只发本仓库链接）
+
+用户把本仓库链接甩过来（或只说「跟版」）即视为授权执行完整跟版，**不再追问上游地址、目标版本、是否要跑**。上游信息全部读 `.adapt/upstream.json`：`base_version` 是当前面具版对应的上游版本，取 `upstream_latest_api` 比对最新 release，相同就回一句「已是最新」，不同才继续跑。跑完只报版本号、zip 路径、sha256、体检结果。产物不自动上传，等用户单独说「上传」。
+
 
 DSH Root Bridge 的**面具（Magisk）适配发布版**：从上游 `KunLunZhu/DSH-Root-Bridge` fork，做成 Magisk 可刷模块。当前已到 **v3.18.0-magisk**（基线上游 v3.18.0）。新会话接到「继续面具适配 / 跟上游新版 / 发新版」类任务时按本文件执行。
 
@@ -14,6 +17,7 @@ DSH Root Bridge 的**面具（Magisk）适配发布版**：从上游 `KunLunZhu/
 | 发布产物 | `/sdcard/Download/DSH-Go/.DSH-Root-Bridge/安装包/` |
 | 分析数据 | `/sdcard/Download/DSH-Go/.DSH-Root-Bridge/分析数据/` |
 | 路径入口 | `工程源码/lib/paths.sh`（业务逻辑禁写死路径） |
+| 跟版记忆点 | `.adapt/upstream.json`（上游仓库/最新版基线/面具改动清单；以 `.` 开头故不进发布包） |
 
 产物命名：`DSH-Root-Bridge-v<版本>-magisk.zip`，放 `安装包/`。
 
