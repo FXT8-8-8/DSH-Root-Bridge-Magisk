@@ -1,0 +1,27 @@
+{
+  "note": "面具版跟版记忆点。用户只发本仓库链接即视为「跟版」，上游信息从这里读，不用再问。以 . 开头故不进发布包。",
+  "upstream_repo": "KunLunZhu/DSH-Root-Bridge",
+  "upstream_releases": "https://github.com/KunLunZhu/DSH-Root-Bridge/releases",
+  "upstream_latest_api": "https://api.github.com/repos/KunLunZhu/DSH-Root-Bridge/releases/latest",
+  "base_version": "3.18.0",
+  "module_id": "dsh_root_bridge",
+  "version_scheme": "vX.Y.Z-magisk / versionCode=30XY Z 去点补零，如 3.18.0 -> 30180",
+  "magisk_state_dir": "/data/adb/dsh_root_bridge",
+  "upstream_state_dir": "/data/adb/dsh-ksu-bridge",
+  "last_synced": {
+    "upstream_tag": "v3.18.0",
+    "upstream_zip_sha256": "284baa2c7d2af5d4643531472202960ad518c02371078366570c80828259460b",
+    "magisk_zip_sha256": "472542f4efaa3af5aa16f2983d23cef2c3cb7efa3a0adfbd89e99ff92d260633",
+    "at": "2026-12-25"
+  },
+  "checklist": [
+    "module.prop: id=dsh_root_bridge，删 updateJson，版本带 -magisk",
+    "全仓 sed: /data/adb/dsh-ksu-bridge -> /data/adb/dsh_root_bridge",
+    "删 update.json；package-release.py 的 REQUIRED 与 tests/package-release.test.js 同步去掉",
+    "share/root-bridge-prompt.txt: 上游正文 + Magisk context 句（u:r:magisk:s0）",
+    "webroot/app.js applyMagiskReadOnly: 新 btnSave* 入 mutating、新 *Input 入 inputs、新写语义 data-* 入 writeAttrs",
+    "lib/webstatus.sh: STATUS_CMD 新增字段必须同名镜像",
+    "tests/shell-syntax.test.js 文件清单含 lib/webstatus.sh",
+    "需要 .github/workflows/webui-tests.yml（test-runner.test.js 读它；不进包）"
+  ]
+}
