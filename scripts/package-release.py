@@ -98,6 +98,8 @@ def release_path(path):
         return False
     if parts[0] in ("node_modules", "__pycache__"):
         return False
+    if path == "AGENTS.md":
+        return False  # AI 交接文档，只放仓库，不进模块包
     if path.endswith((".zip", ".sha256", ".pyc")):
         return False
     return True

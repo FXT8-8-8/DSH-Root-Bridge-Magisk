@@ -20,6 +20,7 @@ function releasePath(name) {
   const parts = name.split('/');
   return !parts.some((part) => part.startsWith('.'))
     && !['node_modules', '__pycache__'].includes(parts[0])
+    && name !== 'AGENTS.md'
     && !name.endsWith('.zip') && !name.endsWith('.sha256') && !name.endsWith('.pyc');
 }
 
