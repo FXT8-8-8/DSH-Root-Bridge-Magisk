@@ -11,8 +11,9 @@
   "last_synced": {
     "upstream_tag": "v3.18.0",
     "upstream_zip_sha256": "284baa2c7d2af5d4643531472202960ad518c02371078366570c80828259460b",
-    "magisk_zip_sha256": "472542f4efaa3af5aa16f2983d23cef2c3cb7efa3a0adfbd89e99ff92d260633",
-    "at": "2026-12-25"
+    "magisk_zip_sha256": "6eed7b5229763364169615441c5e0a211b4007c4d64aa198c2fa379ae013904a",
+    "at": "2026-12-25",
+    "release": "https://github.com/FXT8-8-8/DSH-Root-Bridge-Magisk/releases/tag/v3.18.0-magisk"
   },
   "checklist": [
     "module.prop: id=dsh_root_bridge，删 updateJson，版本带 -magisk",
