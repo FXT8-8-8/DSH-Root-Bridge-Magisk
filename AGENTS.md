@@ -7,6 +7,7 @@
 用户把本仓库链接甩过来（或只说「跟版」）即视为授权执行完整跟版，**不再追问上游地址、目标版本、是否要跑**。上游信息全部读 `.adapt/upstream.json`：`base_version` 是当前面具版对应的上游版本，取 `upstream_latest_api` 比对最新 release，相同就回一句「已是最新」，不同才继续跑。跑完只报版本号、zip 路径、sha256、体检结果。产物不自动上传，等用户单独说「上传」。
 
 
+## 目标
 DSH Root Bridge 的**面具（Magisk）适配发布版**：从上游 `KunLunZhu/DSH-Root-Bridge` fork，做成 Magisk 可刷模块。当前已到 **v3.18.0-magisk**（基线上游 v3.18.0）。新会话接到「继续面具适配 / 跟上游新版 / 发新版」类任务时按本文件执行。
 
 ## 路径
