@@ -15,11 +15,11 @@ const repoRoot = path.resolve(__dirname, '..');
 const files = [
   'dsh-rootd.sh', 'watchdog.sh', 'accel-install.sh', 'customize.sh', 'uninstall.sh',
   'fix-fake-links.sh', 'chroot-run.sh', 'post-fs-data.sh', 'boot-confirm.sh',
-  'service.sh', 'action.sh', 'lib/paths.sh', 'lib/worker-core.sh', 'lib/worker-sync.sh',
+  'service.sh', 'action.sh', 'lib/paths.sh', 'lib/webstatus.sh', 'lib/worker-core.sh', 'lib/worker-sync.sh',
   'lib/worker-job.sh', 'client/lib.sh', 'client/dsh-root', 'client/dsh-apply',
   'client/dsh-chroot', 'client/dsh-run', 'client/dsh-accel-shim', 'client/accel.sh',
   'bin/dsh-txn', 'bin/dsh-done-clean', 'bin/dsh-audit', 'tests/device-idle-check.sh',
-  'tests/device-live-check.sh',
+  'tests/device-live-check.sh', 'tests/run-all.sh',
 ];
 
 function commandAvailable(command, args) {

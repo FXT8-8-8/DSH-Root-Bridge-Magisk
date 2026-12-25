@@ -4,7 +4,7 @@
 
 ## 目标
 
-DSH Root Bridge 的**面具（Magisk）适配发布版**：从上游 `KunLunZhu/DSH-Root-Bridge` fork，做成 Magisk 可刷模块。当前已到 **v3.17.2-magisk**，产物已出。新会话接到「继续面具适配 / 改 XX / 发新版」类任务时按本文件执行。
+DSH Root Bridge 的**面具（Magisk）适配发布版**：从上游 `KunLunZhu/DSH-Root-Bridge` fork，做成 Magisk 可刷模块。当前已到 **v3.18.0-magisk**（基线上游 v3.18.0）。新会话接到「继续面具适配 / 跟上游新版 / 发新版」类任务时按本文件执行。
 
 ## 路径
 
@@ -66,8 +66,9 @@ node tests/boot-guard.test.js
 node tests/worker-log-rotate.test.js
 node tests/worker-idle-wake.test.js
 
-# 4. 打包 zip：37 个运行时文件 + bin/dsh-chroot-helper(755) + DEVELOPMENT.md + tests/ + scripts/(3个) + src/dsh-chroot-helper.c
-#    校验 zip 完整性与权限（lib/*.sh 必须 644，helper 必须 755）
+# 4. 打包（上游 v3.18.0 起改用官方脚本，文件清单取自 git 索引，工作树必须干净）
+python3 scripts/package-release.py --output ../安装包/DSH-Root-Bridge-<version>.zip
+#    同时产出 <zip>.sha256；lib/*.sh=644、helper=755 由脚本自检，重复构建字节一致
 ```
 
 ## 红线（动了就出事）
@@ -100,4 +101,17 @@ node tests/worker-idle-wake.test.js
 
 ## 当前状态
 
-v3.17.2-magisk 已完成（修复新 profile 提示词写入写坏 YAML 的问题）。git 最近提交：修复发布前检查 → 统一内部版本引用 → 面具适配 → v3.11.0 首包。
+v3.18.0-magisk 已完成（跟到上游 v3.18.0）。git 最近提交：合并上游 v3.18.0 → 面具适配 v3.17.2 → 发布前检查修复 → v3.11.0 首包。
+
+## 跟上游新版的标准动作（v3.17.2 → v3.18.0 实测流程）
+
+1. 下上游两个 release zip：目标版 NEW、适配层基线 BASE，按 GitHub API 的 `digest` 核对 sha256。
+2. 建两个 git 库：`basegit` 先提交 BASE 再提交 NEW；`adapt` 提交当前面具版。
+3. `git replace --graft <adapt> <BASE提交>` 把适配层挂到基线下，然后 `git checkout -b vX.Y.Z <NEW提交>` + `git cherry-pick <adapt>`，适配层会自动重放到新版上，只剩版本号字面量冲突。
+4. 冲突口径：`module.prop` 取面具侧（id=`dsh_root_bridge`、无 `updateJson`、描述补面具说明）；`customize.sh`/`lib/worker-sync.sh`/`share/root-bridge-prompt.js`/`webroot/index.html` 的版本串保留 `-magisk` 侧，随后由 `set-version.js` 统一；`share/root-bridge-prompt.txt` 用上游正文 + 面具 context 句（补 `u:r:magisk:s0`）。
+5. 新版 WebUI 若加了「写」控件，必须同步进 `webroot/app.js` 的 `applyMagiskReadOnly()`：本次补 `btnSaveChrootTimeout`、`btnSaveFileLimit`、`chrootTimeoutInput`/`fileLimitInput` 等 9 个输入框 `readOnly`、带写语义的 `data-*` 快捷 chip 置灰；主题/字体/视图/筛选这类本地偏好保持可用。
+6. 新版 `STATUS_CMD` 若加了字段，`lib/webstatus.sh` 必须补同名镜像输出，否则面具网页读不到：本次补 `chroot_timeout`、`file_limit_kb`。
+7. 上游新测试里硬编码 `/data/adb/dsh-ksu-bridge` 的（本次 `tests/device-live-check.sh` 6 处）改成 `/data/adb/dsh_root_bridge`；`tests/shell-syntax.test.js` 清单加 `lib/webstatus.sh`。
+8. 面具版不带 `update.json`：`scripts/package-release.py` 的 `REQUIRED` 去掉它，`tests/package-release.test.js` 改为断言「不得打包 update.json」；补 `.github/workflows/webui-tests.yml`（`tests/test-runner.test.js` 会读，内容照上游，打包时自动排除点开头目录）。
+9. 原生 helper 直接用上游 NEW 包里的 `bin/dsh-chroot-helper`（aarch64 静态，已含新 seccomp 白名单），不要自己重编；本地跑 helper 测试用 `cc -O2 -Wall -Wextra -o /tmp/dsh-helper-host src/dsh-chroot-helper.c`，配 `DSH_TEST_HELPER` + `DSH_TEST_REQUIRE_HELPER=1`。
+10. 收尾顺序：`set-version.js` → `check-version.js` → `sh tests/run-all.sh` 全绿 → commit → `package-release.py`。

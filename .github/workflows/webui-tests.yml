@@ -1,0 +1,30 @@
+name: Module tests
+
+on:
+  push:
+    branches:
+      - master
+      - main
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Install shell test tools
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq mksh shellcheck
+      - name: Build native test helper
+        run: cc -O2 -Wall -Wextra -o "$RUNNER_TEMP/dsh-chroot-helper" src/dsh-chroot-helper.c
+      - name: Run all regression tests
+        env:
+          DSH_TEST_HELPER: ${{ runner.temp }}/dsh-chroot-helper
+          DSH_TEST_REQUIRE_HELPER: '1'
+        run: sh tests/run-all.sh

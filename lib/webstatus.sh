@@ -64,6 +64,24 @@ echo "run_elapsed=$RUN_ELAPSED"
 T=$(cat "$CHAN/timeout" 2>/dev/null)
 [ -n "$T" ] || T=300
 echo "timeout=$T"
+CT=$(cat "$STATE/config/chroot-timeout" 2>/dev/null)
+case "$CT" in
+  ''|*[!0-9]*) CT="" ;;
+esac
+if [ -z "$CT" ] || [ "$CT" -lt 1 ] || [ "$CT" -gt 86400 ]; then
+  CT=$(cat "$CHAN/chroot-timeout" 2>/dev/null)
+fi
+case "$CT" in
+  ''|*[!0-9]*) CT=3600 ;;
+esac
+[ "$CT" -ge 1 ] && [ "$CT" -le 86400 ] || CT=3600
+echo "chroot_timeout=$CT"
+FL=$(cat "$STATE/config/file-limit-kb" 2>/dev/null)
+case "$FL" in
+  ''|*[!0-9]*) FL=524288 ;;
+esac
+[ "$FL" -ge 1024 ] && [ "$FL" -le 16777216 ] || FL=524288
+echo "file_limit_kb=$FL"
 K=$(cat "$STATE/config/txn-keep" 2>/dev/null)
 case "$K" in
   ''|*[!0-9]*) K=20 ;;
