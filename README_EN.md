@@ -7,11 +7,17 @@
 [![简体中文](https://img.shields.io/badge/%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-README-7c5cfc?style=flat-square)](README.md)
 [![Version](https://img.shields.io/github/v/release/KunLunZhu/DSH-Root-Bridge?style=flat-square&color=7c5cfc)](https://github.com/KunLunZhu/DSH-Root-Bridge/releases)
 [![Downloads](https://img.shields.io/github/downloads/KunLunZhu/DSH-Root-Bridge/total?style=flat-square&color=2bb8e6)](https://github.com/KunLunZhu/DSH-Root-Bridge/releases)
-[![Platform](https://img.shields.io/badge/platform-KernelSU%20%2F%20SukiSU-6d5dfc?style=flat-square)](#installation)
+[![Platform](https://img.shields.io/badge/platform-Magisk%20%2F%20KernelSU%20%2F%20SukiSU-6d5dfc?style=flat-square)](#installation)
 
-Author: KunLunZhu (渣男) · Current version: v3.18.0-magisk (Magisk-adapted build)
+Author: KunLunZhu (渣男) · Current version: v3.19.0-magisk (Magisk-adapted build)
 
-> **v3.18.0-magisk update:** fixes a problem that could stop DSH Go from starting. A new profile's config file contains a single `[]`; the module used to append its prompt entry after it, which broke the YAML. It now removes that line first, and profiles broken by older versions are repaired automatically. Uninstall also leaves other plugin rows that DSH added to the same insert list alone.
+> **v3.19.0-magisk update:** follows upstream v3.19.0, which fixes the “channel unavailable” case when DSH Go starts with classic proot. The module used to look for the `dev-view` directory created by the other launch mode (tawcroot/Direct), which classic proot does not create, so the worker never found DSH Go. Both modes are now recognized and the root channel lives at `/root/.dsh-root.v3` inside Ubuntu; upgrades migrate the old channel automatically. Defaults are unchanged — flash and reboot. The Magisk side keeps its three differences: state directory `/data/adb/dsh_root_bridge`, busybox from `/data/adb/magisk`, and a read-only WebUI.
+
+> **v3.18.1 update:** fixes a problem that could stop DSH Go from reaching model services. After installing a large package set in root Chroot, the post-job ownership restore could fail when there were too many files, leaving `/etc/resolv.conf` owned by root so DSH Go could not read it. The restore now runs in batches; failures are logged and retried automatically; and key files such as `resolv.conf` and `hosts` are restored first, so a failed full restore no longer breaks networking immediately. Chroot teardown and app-mode jobs are also a bit faster, and each Chroot job now records phase timings. Defaults are unchanged.
+
+> **v3.18.0 update:** long jobs can now be submitted in the background: add `--detach` to `dsh-root` / `dsh-chroot` / `dsh-apply` and get a job number immediately, then check it with `dsh-root --status`. The WebUI has two new settings: a chroot timeout (default 1 hour, up to 24 hours) and a per-file write limit (default 512 MB, up to 16 GB), applied to new jobs. Auto-acceleration adds uv, bun, deno, poetry, composer, dotnet, bazel, and sbt; restricted-root chroot blocks a few more high-risk syscalls. Defaults are unchanged, so upgrading needs no configuration changes.
+
+> **v3.17.2 update:** fixes a problem that could stop DSH Go from starting. A new profile's config file contains a single `[]`; the module used to append its prompt entry after it, which broke the YAML. It now removes that line first, and profiles broken by older versions are repaired automatically. Uninstall also leaves other plugin rows that DSH added to the same insert list alone.
 
 ## What it lets you do
 
@@ -32,18 +38,18 @@ In one sentence: it gives the agent a **root operator that queues work, keeps a 
 - **A way back for edits**: `dsh-apply` backs up before changing, checks permissions, owner, and security label before writing, verifies after replacing, and supports rollback by transaction ID. Read-only files can be staged for the next boot; if boot fails, the next boot disables the whole staged batch. After a worker crash, startup reconciles unfinished transactions by target hash; the WebUI blocks restart while a transaction is running.
 - **Heavy work gets a fast lane**: package installs, builds, and tests automatically use chroot; ordinary commands, interactive terminals, and piped input stay on proot. Both share the same Ubuntu tree, and if chroot is unavailable the command falls back to proot without breaking normal use. Supplementary groups are rediscovered if the App starts after the worker, so `/sdcard` works in chroot.
 - **Visible errors and history**: error output written by a command is now shown and recorded in the error log. Every root, chroot, and file-transaction job leaves an audit summary; logs can be filtered, searched, and copied, and an optional hash chain is available. Verification now catches missing chain fields, a missing anchor, and truncated chain starts.
-- **Quiet background that recovers**: an idle worker sleeps on events instead of polling; on this phone, 60 idle seconds used about 2 CPU ticks (about 0.03% of one core). While a job runs, the monitor uses shell built-ins for waiting/timing and one `stat` per 100ms for both stdout/stderr caps instead of forking `sleep`/`date` every tick. A missing state directory or channel subdirectory is rebuilt, and logs, backups, and job records have retention limits.
-- **Finds its way in a new environment**: auto-detection only trusts known DSH Go package names, so another app cannot impersonate DSH Go by faking directories. The app data directory, Ubuntu rootfs, and busybox are auto-detected and can be configured under `config/`. The prompt is installed in every DSH profile, including profiles created later.
+- **Quiet background that recovers**: an idle worker sleeps on events instead of polling; on this phone, 60 idle seconds used about 5 CPU ticks (about 0.08% of one core). While a job runs, the monitor uses shell built-ins for waiting/timing and one `stat` per 100ms for both stdout/stderr caps instead of forking `sleep`/`date` every tick. A missing state directory or channel subdirectory is rebuilt, and logs, backups, and job records have retention limits.
+- **Finds its way in a new environment**: auto-detection only trusts known DSH Go package names, so another app cannot impersonate DSH Go by faking directories. The app data directory, Ubuntu rootfs, and busybox are auto-detected and can be configured under `config/`. DSH Go is recognized whether it starts in tawcroot or classic proot, and the root channel lives at `/root/.dsh-root.v3` inside Ubuntu. The prompt is installed in every DSH profile, including profiles created later.
 - **A plain-language web console**: Status, Settings, Logs, Maintenance, and About pages, with a small question-mark help button for each status and setting. Test the root bridge, restart the service, copy diagnostics, undo a staged file, or roll back a change without learning jargon.
-- **Local first, nothing sneaky**: module scripts do not access the network and never self-upgrade. Updates are only suggested in the UI and are applied by you in SukiSU.
+- **Local first, nothing sneaky**: module scripts do not access the network and never self-upgrade. Updates are only suggested in the UI and are applied by you in the root manager.
 
 ## Installation
 
-1. Download `DSH-Root-Bridge-v3.18.0-magisk.zip` from [Releases](https://github.com/KunLunZhu/DSH-Root-Bridge/releases/latest) (Magisk-only build; KernelSU / SukiSU users take the generic build without the `-magisk` suffix)
-2. Flash it in KernelSU / SukiSU
+1. Download `DSH-Root-Bridge-v3.19.0-magisk.zip` from [Releases](https://github.com/FXT8-8-8/DSH-Root-Bridge-Magisk/releases/latest) (Magisk-only build; KernelSU / SukiSU users take the generic build without the `-magisk` suffix)
+2. Flash it in Magisk / KernelSU / SukiSU
 3. Reboot the phone
 4. Start or restart DSH Go
-5. In SukiSU, open **DSH Root Bridge → WebUI → Test Root** and check for `uid=0(root)`
+5. Open **DSH Root Bridge → WebUI** in the module list, or run `dsh-root 'id'` from the engine and check for `uid=0(root)` (in Magisk the WebUI is read-only, so run the root test from the engine side)
 
 **Requirements**
 
@@ -91,14 +97,14 @@ dsh-chroot 'make -j8'            # explicitly run in chroot
 - **Bridge not ready / test fails**: tap **Restart background service** in the WebUI; if that does not help, reboot the phone.
 - **Acceleration unavailable**: check the reason under the status rows or `/data/adb/dsh_root_bridge/chroot-probe.log`; heavy commands stay on proot and `dsh-root` keeps working.
 - **No root prompt in a new conversation**: first check that `profiles/*/cordis.patch.yml` points to `index-v2.js`; if it still does not appear, restart the DSH Go engine.
-- **Update check shows no new version**: refresh the module list in SukiSU; if a new release is still hidden, clear SukiSU’s cache (not data).
+- **Update check shows no new version**: refresh the module list in Magisk / KernelSU; if a new release is still hidden, clear the manager cache (not data).
 - **A staged file did not take effect**: make sure you rebooted. If boot protection triggered, the whole staged batch was disabled and must be staged again.
 - **Need to roll back a change**: use the change record on the WebUI Maintenance page or `dsh-apply rollback TXID`.
 - **Want to see what ran before**: open **Logs → Audit log** in the WebUI; summaries remain even after task records are cleaned.
 
 ## Uninstall
 
-Uninstall the module in KernelSU / SukiSU and reboot. Uninstalling stops background processes, removes the root clients and the prompt plugin, clears the app-private queue directory, and restores the original `npm` / `pnpm` / `apt` command entry points that were shadowed by acceleration. Transaction backups and the audit log remain under `/data/adb/dsh_root_bridge/` for debugging or recovery.
+Uninstall the module in Magisk / KernelSU / SukiSU and reboot. Uninstalling stops background processes, removes the root clients and the prompt plugin, clears the app-private queue directory, and restores the original `npm` / `pnpm` / `apt` command entry points that were shadowed by acceleration. Transaction backups and the audit log remain under `/data/adb/dsh_root_bridge/` for debugging or recovery.
 
 If it saves you some trouble, a Star is welcome; you can also scan the QR code under **About** in the WebUI to support the author. Completely optional.
 
@@ -109,7 +115,7 @@ If it saves you some trouble, a Star is welcome; you can also scan the QR code u
 ### How it works
 
 - `service.sh` starts one supervisor held by `supervisor.lock`; inside it, `watchdog.sh` uses `worker.lock` to keep exactly one `dsh-rootd.sh` running. Jobs are taken from the root, file-transaction, and chroot queues one at a time.
-- The queue lives in the app-private `.dsh-root.v3/` directory; `queue/` and `queue-chroot/` only set priority. The worker wakes on `inotifyd` events plus a FIFO and does not poll at high frequency while idle.
+- The queue lives in DSH Go's app-private Ubuntu rootfs (host `files/runtime/rootfs/root/.dsh-root.v3`, guest `/root/.dsh-root.v3`); `queue/` and `queue-chroot/` only set priority. The worker wakes on `inotifyd` events plus a FIFO and does not poll at high frequency while idle.
 - File transactions are handled by `bin/dsh-txn`: the original is backed up with hash, mode, owner, SELinux context, and xattrs; new content is written to a temporary file and atomically renamed; rollback refuses to overwrite a target that changed after the transaction. Startup reconciles `prepared` transactions (new target → committed, old target → aborted, otherwise conflict with backup kept); a running transaction blocks WebUI restart.
 - Read-only partitions use staged Overlay files: `dsh-apply stage` writes `overlay/files/` and the `manifest`; `post-fs-data.sh` writes `pending` before mounting, `boot-confirm.sh` waits for `sys.boot_completed=1`, and an unconfirmed or interrupted boot disables the whole batch next time.
 - Chroot jobs run under `chroot-run.sh` in a private mount namespace, then enter the rootfs through the module-owned `bin/dsh-chroot-helper`, which drops privileges first: app mode becomes the App UID and keeps supplementary groups, and switches to the App's SELinux domain when available (it falls back automatically and still restores file contexts afterwards); root mode keeps only package-management capabilities (chown/dac_override/fowner/fsetid/setgid/setuid), blocks ptrace, userfaultfd, bpf, perf_event_open, keyctl, io_uring, open_by_handle_at, unshare, and setns with seccomp, and does not mount the host `/proc`, `/sys`, or `/sdcard`; root mode restores ownership and SELinux contexts afterwards. No rootfs `setpriv`, `env`, or `readlink` runs before the drop.
@@ -127,8 +133,9 @@ The module keeps three stable aliases in its state directory; the WebUI and scri
 
 Path resolution order:
 
-- DSH Go app data: `DSH_ROOT_APP_DATA` > `config/app-data-dir` > `config/app-package` > auto-scan `/data/user/0/*/files/runtime` (trusted package names only; requires both `rootfs` and `dev-view`, and exactly one trusted candidate; directories from other apps are ignored)
-- dev-view: `DSH_ROOT_APPDIR` > `config/dev-view-dir` > derived from app data
+- DSH Go app data: `DSH_ROOT_APP_DATA` > `config/app-data-dir` > `config/app-package` > auto-scan `/data/user/0/*/files/runtime` (trusted package names only; requires `rootfs` and `rootfs/root`; tawcroot/Direct mode has `dev-view`, classic proot mode does not, and both are supported; exactly one trusted candidate is auto-selected; directories from other apps are ignored)
+- dev-view: `DSH_ROOT_APPDIR` > `config/dev-view-dir` > derived from app data; this is the legacy channel location, consulted only to migrate an old channel during upgrades
+- channel: fixed at `$ROOTFS/root/.dsh-root.v3` (guest `/root/.dsh-root.v3`); if a legacy dev-view channel exists and the new one does not, the worker moves it over on upgrade
 - rootfs: `DSH_ROOT_ROOTFS` > `config/rootfs-dir` > derived from app data
 - busybox: `DSH_ROOT_BUSYBOX` > `config/busybox` > common root-manager paths > `command -v busybox`
 
@@ -136,7 +143,7 @@ Common configuration under `/data/adb/dsh_root_bridge/config/`:
 
 | File | Purpose |
 | --- | --- |
-| `app-package` / `app-data-dir` / `dev-view-dir` / `rootfs-dir` | Manual DSH Go package name or paths (for renamed builds) |
+| `app-package` / `app-data-dir` / `rootfs-dir` | Manual DSH Go package name or paths (for renamed builds); legacy `dev-view-dir` is only consulted when migrating an old channel |
 | `busybox` | Manual busybox path |
 | `accel` | `0` disables auto-acceleration; missing or `1` enables it |
 | `txn-keep` / `done-keep` / `done-max-mb` | Transaction backup count, task-record count and size limits |
@@ -151,7 +158,7 @@ Environment: `DSH_ROOT_TIMEOUT` (one-off root timeout override; defaults to the 
 | Variable | Default | Purpose |
 | --- | --- | --- |
 | `DSH_ROOT_APP_DATA` | auto-detected | DSH Go app data directory |
-| `DSH_ROOT_APPDIR` | auto-detected | DSH Go `dev-view` directory |
+| `DSH_ROOT_APPDIR` | auto-detected | Legacy DSH Go `dev-view` directory (migration only; may be omitted) |
 | `DSH_ROOT_ROOTFS` | auto-detected | Ubuntu rootfs directory |
 | `DSH_ROOT_BUSYBOX` | auto-detected | busybox path |
 | `DSH_ROOT_MAX_OUTPUT_BYTES` | `8388608` | Per-stream output cap (8 MiB) |
@@ -200,7 +207,7 @@ The plugin reads `prompt.txt` each time it assembles the system prompt, so chang
 
 ### Tests and development
 
-- Run all local Node test suites with `bash tests/run-all.sh`; they cover the persistent WebUI shell, log rendering, audit and hash chain, acceleration policy, queues, transaction reconciliation and delete races, uninstall ownership, the chroot security boundary, late-starting App groups and App-context matching, boot guard, fake-link cache, worker units and recovery validation, path compatibility, prompt hot reload, and version consistency.
+- Run all local Node test suites with `sh tests/run-all.sh`; they cover the persistent WebUI shell, log rendering, audit and hash chain, acceleration policy, queues, transaction reconciliation and delete races, uninstall ownership, the chroot security boundary, late-starting App groups and App-context matching, large Chroot cleanup and retry, boot guard, fake-link cache, worker units and recovery validation, path compatibility, prompt hot reload, and version consistency.
 - Release packages are built with `python3 scripts/package-release.py` (a clean working tree is required by default), which derives the file list from Git, fixes permissions, and prints the file count and `.sha256`.
 - The on-device script `tests/device-live-check.sh` covers 30-plus end-to-end checks: single worker, timeout, cancel, stdout/stderr, chroot/proot, supplementary groups and `/sdcard`, `dsh-run --root`, ptrace boundaries, input limits, audit chain, allowlist, transaction reconciliation, path aliases, channel self-heal, security self-check, cgroup, and restart recovery.
 - The release zip includes `DEVELOPMENT.md` and `tests/` for local verification.

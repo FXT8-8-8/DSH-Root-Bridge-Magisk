@@ -3,26 +3,33 @@
   "upstream_repo": "KunLunZhu/DSH-Root-Bridge",
   "upstream_releases": "https://github.com/KunLunZhu/DSH-Root-Bridge/releases",
   "upstream_latest_api": "https://api.github.com/repos/KunLunZhu/DSH-Root-Bridge/releases/latest",
-  "base_version": "3.18.0",
+  "base_version": "3.19.0",
   "module_id": "dsh_root_bridge",
   "version_scheme": "vX.Y.Z-magisk / versionCode=30XY Z 去点补零，如 3.18.0 -> 30180",
   "magisk_state_dir": "/data/adb/dsh_root_bridge",
   "upstream_state_dir": "/data/adb/dsh-ksu-bridge",
   "last_synced": {
-    "upstream_tag": "v3.18.0",
-    "upstream_zip_sha256": "284baa2c7d2af5d4643531472202960ad518c02371078366570c80828259460b",
-    "magisk_zip_sha256": "6eed7b5229763364169615441c5e0a211b4007c4d64aa198c2fa379ae013904a",
-    "at": "2026-12-25",
-    "release": "https://github.com/FXT8-8-8/DSH-Root-Bridge-Magisk/releases/tag/v3.18.0-magisk"
+    "upstream_tag": "v3.19.0",
+    "upstream_zip_sha256": "6cbeed69b11b1c1e3e315eebbbfe9d3ae2d7d9a67ef90ef70a02fba44621bc75",
+    "magisk_zip_sha256": "7e6d5ccf0fe3f4a6f5c48bf82573fc239d2213037e8b58707502d4aa86b8cf51",
+    "at": "2026-12-29",
+    "release": "https://github.com/FXT8-8-8/DSH-Root-Bridge-Magisk/releases/tag/v3.19.0-magisk",
+    "magisk_zip_bytes": 475488,
+    "magisk_zip_files": 73,
+    "source_date_epoch": 1798513200
   },
   "checklist": [
     "module.prop: id=dsh_root_bridge，删 updateJson，版本带 -magisk",
-    "全仓 sed: /data/adb/dsh-ksu-bridge -> /data/adb/dsh_root_bridge",
+    "全仓 sed: /data/adb/dsh-ksu-bridge -> /data/adb/dsh_root_bridge（含上游新增测试 tests/device-live-check.sh 8 处）",
     "删 update.json；package-release.py 的 REQUIRED 与 tests/package-release.test.js 同步去掉",
     "share/root-bridge-prompt.txt: 上游正文 + Magisk context 句（u:r:magisk:s0）",
-    "webroot/app.js applyMagiskReadOnly: 新 btnSave* 入 mutating、新 *Input 入 inputs、新写语义 data-* 入 writeAttrs",
-    "lib/webstatus.sh: STATUS_CMD 新增字段必须同名镜像",
+    "webroot/app.js applyMagiskReadOnly: 新 btnSave* 入 mutating、新 *Input 入 inputs、新写语义 data-* 入 writeAttrs（v3.19.0 未新增写控件，沿用即可）",
+    "lib/webstatus.sh: STATUS_CMD 新增字段必须同名镜像（v3.19.0 无新增字段）",
     "tests/shell-syntax.test.js 文件清单含 lib/webstatus.sh",
-    "需要 .github/workflows/webui-tests.yml（test-runner.test.js 读它；不进包）"
-  ]
+    "需要 .github/workflows/webui-tests.yml（test-runner.test.js 读它；不进包）",
+    "lib/worker-sync.sh 的 App 域排除项：上游 u:r:ksu:s0 -> 面具 u:r:magisk:s0",
+    "bin/dsh-chroot-helper 直接取上游包内 aarch64 静态版，不本地重编"
+  ],
+  "channel_path_note": "上游 v3.19.0 起通道固定在 $ROOTFS/root/.dsh-root.v3（Ubuntu 内 /root/.dsh-root.v3），旧 dev-view 通道由 migrate_legacy_channel 搬家；客户端仍兼容 /dev/.dsh-root.v3。面具侧状态目录别名 /data/adb/dsh_root_bridge/channel 指向新位置。",
+  "package_note": "发布打包固定 SOURCE_DATE_EPOCH（本次=提交时间 2026-12-29 11:00 +08:00）：脚本取 git log -1 --format=%ct 做 zip 时间戳，时钟不一致会导致重复构建字节变化。/sdcard 是 noexec，构建树要放 /root/workspace 下（git archive master | tar -x），跑测与打包都在构建树做。"
 }

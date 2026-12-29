@@ -1,5 +1,66 @@
 # 更新日志
 
+## v3.19.0-magisk（面具适配，基线上游 v3.19.0）
+
+跟着上游 v3.19.0 走，面具侧的三处差异（状态目录 `/data/adb/dsh_root_bridge`、busybox 走 `/data/adb/magisk`、WebUI 只读）全部保留：
+
+- **普通 proot 启动也能连上**：不再要求 `dev-view` 目录，只要能找到官方 DSH Go 和它的 Ubuntu rootfs（`rootfs/root`）就认；root 通道统一放到 Ubuntu 里的 `/root/.dsh-root.v3`（宿主 `files/runtime/rootfs/root/.dsh-root.v3`），tawcroot 和普通 proot 共用同一位置。
+- **老通道自动搬家**：升级后 worker 首次启动会把原来 `dev-view` 里的通道搬到新位置；新旧两边都有时不覆盖、不删除旧通道。客户端兼容旧路径 `/dev/.dsh-root.v3`，卸载会把新、旧通道都清掉。
+- **Chroot 收尾更稳**：root Chroot 装大量包后的归属恢复改成分批处理，失败会记审计与异常日志并自动重试；收尾前先恢复 `/etc`、`resolv.conf`、`hosts` 等关键文件。每个 Chroot 任务写 `timing` 分段耗时。
+- **WebUI 只读口径不变**：本版上游没有新增可写控件，`webroot/app.js` 的 `applyMagiskReadOnly()` 沿用；`lib/webstatus.sh` 继续镜像 `chroot_timeout`、`file_limit_kb` 等状态字段到 `webroot/`。
+- **原生 helper**：直接用上游 v3.19.0 包里的 `bin/dsh-chroot-helper`（aarch64 静态），不本地重编。
+- **升级方式**：从任一 `-magisk` 版本直接刷入即可，配置、事务备份与审计日志保留；刷完重启手机。
+
+## v3.19.0 — 普通 proot 启动也能连上 root 通道
+
+这一版修的是“模块后台明明在跑，网页却一直显示通道不可用”的问题，默认设置和用法都没变。
+
+### 🧭 为什么会这样
+
+DSH Go 有两种启动方式：一种会生成 `dev-view` 目录（tawcroot/Direct），另一种是普通 proot，不生成这个目录。模块以前只认带 `dev-view` 的 DSH Go，所以普通 proot 下它一直说找不到 DSH Go 应用数据，通道也建不出来。
+
+### 🛠️ 这次改了什么
+
+- 不再要求 `dev-view`：只要能找到官方 DSH Go 和它的 Ubuntu rootfs（`rootfs/root`）就认，两种启动方式都能用。
+- root 通道统一放到 DSH Go 的 Ubuntu 里 `/root/.dsh-root.v3`（宿主是 `files/runtime/rootfs/root/.dsh-root.v3`），这样 tawcroot 和普通 proot 都能看到同一个位置。
+- 老版本升级时，原来的 `.dsh-root.v3` 通道会自动搬到新位置；两边都有时不会覆盖、不会删旧的。
+- 客户端默认走新路径，找不到时还能回退 `/dev/.dsh-root.v3`；卸载会把新、旧通道都清掉。
+- 自动探测还是只认受信任的 DSH Go 包名，别的 App 伪造目录不会被选中。
+- 找不到 DSH Go 时的日志写得更明白，会提示需要 `rootfs/root`。
+
+### ✅ 验证
+
+- 本地 25 组回归测试全过，新增了“普通 proot 没有 `dev-view`”的识别测试和旧通道迁移测试。
+- 普通 proot 场景这次发布前没有在真机上复测；如果升级后仍显示通道不可用，请打开模块 WebUI → 日志，把 `worker.log` 的最后几行发给我。
+
+## v3.18.1 — 修好 Chroot 收尾，装大包不再把 DNS 搞坏
+
+这一版是修 bug 和提速，不改默认设置；升级后不用改配置。
+
+### 🛠️ 装完大包后，文件归属会正确恢复了
+
+- 之前用 root 在 Chroot 里跑 `apt` 装很多包时，收尾会把“要改回 App 用户”的文件一次性交给 `chown`/`chcon`。文件太多时系统报 `Argument list too long`，一部分文件还是 root 的。
+- 这次改成分批处理，再多文件也不会因为命令行太长失败。
+- 收尾失败不再只写一行 warning：会记到审计和异常日志里，留下待修复标记，后台启动或维护时自动重试。
+- 收尾前会先检查并恢复 `/etc`、`/etc/resolv.conf`、`/etc/hosts` 这些关键文件（包括符号链接指向的目标）。就算后面全量恢复出问题，DSH Go 的域名解析也不会马上坏掉。
+
+### ⚡ Chroot 快了一点
+
+- 关键文件先检查归属和安全标签，已经正确就不重复改；普通 root Chroot 收尾大约快 70–80ms。
+- 清理清单每批处理更多路径，减少反复启动 `chown`/`chcon`；1.2 万个文件的 root 任务收尾时间明显下降。
+- 修了 App 进程检测的小毛病：以前可能选中很快退出的临时进程，导致 App 模式 Chroot 偶尔多做一次全量恢复；现在优先用 App 主进程，发现不对会重新探测。
+
+### 📊 查慢在哪里更方便
+
+- 每个 Chroot 任务都会在任务结果目录写一个 `timing` 文件，记下挂载、准备、执行、收尾等阶段各花了多少毫秒。
+- 模块卡片上的说明缩短了，不再挤满卡片。
+
+### 验证
+
+- 本地 24 组 Node 测试全过。
+- 真机 47 项 live check 全过，包括 1.2 万个文件的 root Chroot、故意让全量恢复失败后自动重试、关键文件恢复、App 模式快速路径和 worker 重启恢复。
+- 真机空闲 60 秒：5 ticks、单核约 0.083%，PASS。
+
 ## v3.18.0-magisk（面具适配，基线上游 v3.18.0）
 
 跟着上游 v3.18.0 走，面具侧的三处差异（状态目录、busybox、WebUI 只读）全部保留：

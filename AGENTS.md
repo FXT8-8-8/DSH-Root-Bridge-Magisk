@@ -8,7 +8,7 @@
 
 
 ## 目标
-DSH Root Bridge 的**面具（Magisk）适配发布版**：从上游 `KunLunZhu/DSH-Root-Bridge` fork，做成 Magisk 可刷模块。当前已到 **v3.18.0-magisk**（基线上游 v3.18.0）。新会话接到「继续面具适配 / 跟上游新版 / 发新版」类任务时按本文件执行。
+DSH Root Bridge 的**面具（Magisk）适配发布版**：从上游 `KunLunZhu/DSH-Root-Bridge` fork，做成 Magisk 可刷模块。当前已到 **v3.19.0-magisk**（基线上游 v3.19.0）。新会话接到「继续面具适配 / 跟上游新版 / 发新版」类任务时按本文件执行。
 
 ## 路径
 
@@ -72,7 +72,11 @@ node tests/worker-log-rotate.test.js
 node tests/worker-idle-wake.test.js
 
 # 4. 打包（上游 v3.18.0 起改用官方脚本，文件清单取自 git 索引，工作树必须干净）
-python3 scripts/package-release.py --output ../安装包/DSH-Root-Bridge-<version>.zip
+#    zip 时间戳取 git log -1 --format=%ct；本机时钟与提交时间不一致时重复构建字节会变，
+#    所以发布前固定 SOURCE_DATE_EPOCH（= 发布时间），可复现。
+#    /sdcard 挂载是 noexec，tests/test-runner 与 package-release 要校验执行位：
+#    打包/跑测一律在 /root/workspace 下的构建树里做（git archive master | tar -x），别在 /sdcard 工作副本直接跑。
+SOURCE_DATE_EPOCH=<发布时间戳> python3 scripts/package-release.py --output ../安装包/DSH-Root-Bridge-<version>.zip
 #    同时产出 <zip>.sha256；lib/*.sh=644、helper=755 由脚本自检，重复构建字节一致
 ```
 
@@ -106,7 +110,13 @@ python3 scripts/package-release.py --output ../安装包/DSH-Root-Bridge-<versio
 
 ## 当前状态
 
-v3.18.0-magisk 已完成（跟到上游 v3.18.0）。git 最近提交：合并上游 v3.18.0 → 面具适配 v3.17.2 → 发布前检查修复 → v3.11.0 首包。
+v3.19.0-magisk 已完成（跟到上游 v3.19.0，commit `dd504ff`，父为上游 tag `v3.19.0`）。v3.19.0-magisk 成品包：`安装包/DSH-Root-Bridge-v3.19.0-magisk.zip`（475488 字节、73 个文件，sha256 `7e6d5ccf…8cf51`，固定 `SOURCE_DATE_EPOCH` 重复构建字节一致）。执行位已对齐上游（`scripts/*.js`、`client/lib.sh`、`tests/device-*.sh` 为 755）。
+
+上游 v3.19.0 带来的变化（跟版时要关注）：普通 proot 启动也能认出 DSH Go（不再要求 `dev-view`，改成要求 `rootfs/root`）；root 通道固定到 `$ROOTFS/root/.dsh-root.v3`；旧 dev-view 通道由 `migrate_legacy_channel` 自动搬家；客户端 `client/lib.sh` 兼容 `/dev/.dsh-root.v3` 回退；卸载清新旧两份通道；Chroot 收尾分批重试 + `timing` 分段耗时；App 主进程改选最小 PID；`lib/paths.sh` 新增 `dsh_elapsed_ms` / `dsh_timing_add`；新增测试 `tests/channel-path.test.js`、`tests/chroot-cleanup.test.js`（`run-all.sh` 自动收集）。
+
+面具侧改动点（本版已全部落地）：状态目录 `/data/adb/dsh_root_bridge`、busybox 走 `/data/adb/magisk`、`lib/webstatus.sh` 镜像状态到 `webroot/`、WebUI 只读、`module.prop` 无 `updateJson`、`lib/worker-sync.sh` 的 App 域排除项改成 `u:r:magisk:s0`、`tests/device-live-check.sh` 的 8 处 KSU 路径换成面具路径。本版上游未新增 WebUI 写控件、未新增 `STATUS_CMD` 字段，checklist 第 5、6 条沿用不动。
+
+跟版踩坑记录：上游 v3.19.0 的 `README.md`/`README_EN.md`/`CHANGELOG.md` 会把 `-magisk` 段整段删掉（上游自己不带面具段），三方合并后版本号行和「安装」两处仍冲突，需要手工补 `-magisk` 说明；`README_EN.md` 建议直接用上游版 + 脚本化替换（路径、平台徽标、版本行、安装步骤、卸载/排障措辞）重生成，比手工挑冲突稳。`client/accel.sh` 有既有 bashism（`local -a`、数组），`sh -n` 必报，非本次引入，CI 用 mksh 跑。
 
 ## 跟上游新版的标准动作（v3.17.2 → v3.18.0 实测流程）
 

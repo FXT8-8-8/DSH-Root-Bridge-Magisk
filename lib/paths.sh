@@ -8,8 +8,12 @@
 #             (trusted package names only)
 #   dev-view: DSH_ROOT_APPDIR, config/dev-view-dir,
 #             <app-data>/files/runtime/dev-view
+#             (optional; tawcroot/Direct mode creates it, classic proot does
+#             not. Kept for locating a legacy channel during upgrades.)
 #   rootfs:   DSH_ROOT_ROOTFS, config/rootfs-dir,
 #             <app-data>/files/runtime/rootfs
+#             (both tawcroot and classic proot expose it at /; the root
+#             bridge channel lives at <rootfs>/root/.dsh-root.v3)
 #   busybox:  DSH_ROOT_BUSYBOX, config/busybox, known root-manager paths,
 #             command -v busybox
 
@@ -61,9 +65,11 @@ dsh_busybox_path() {
 }
 
 # Auto-detection is restricted to known DSH Go packages: any app can create
-# files/runtime/{rootfs,dev-view} in its own data dir, so directory shape
-# alone must never decide where the root channel lives. Custom builds that
-# rename the package must set config/app-package or config/app-data-dir.
+# files/runtime/rootfs in its own data dir, so directory shape alone must
+# never decide where the root channel lives. Recent DSH Go can run with
+# tawcroot (runtime/dev-view exists) or classic proot (no dev-view), so
+# dev-view is no longer part of the identity check. Custom builds that rename
+# the package must set config/app-package or config/app-data-dir.
 DSH_TRUSTED_APP_PACKAGES="io.github.ccch1mneyyy.dsh_app"
 
 dsh_trusted_app_package() {
@@ -80,7 +86,7 @@ dsh_trusted_app_package() {
 dsh_is_app_data_candidate() {
   diadc_runtime=$1
   [ -d "$diadc_runtime/rootfs" ] || return 1
-  [ -d "$diadc_runtime/dev-view" ] || return 1
+  [ -d "$diadc_runtime/rootfs/root" ] || return 1
   diadc_pkg=${diadc_runtime%/files/runtime}
   diadc_pkg=${diadc_pkg##*/}
   dsh_trusted_app_package "$diadc_pkg"
@@ -139,7 +145,7 @@ dsh_runtime_paths() {
         if [ -n "$drad_list" ]; then
           DSH_APP_DATA_ERROR="多个受信任的 DSH Go 候选：$(printf '%s' "$drad_list" | tr '\n' ' ')"
         else
-          DSH_APP_DATA_ERROR="未找到受信任的 DSH Go 应用数据；改过包名的版本请配置 config/app-package 或 config/app-data-dir"
+          DSH_APP_DATA_ERROR="未找到受信任且已初始化的 DSH Go 应用数据（需要 rootfs/root）；改过包名的版本请配置 config/app-package 或 config/app-data-dir"
         fi
       fi
     fi
@@ -169,7 +175,7 @@ dsh_runtime_paths() {
     fi
   fi
 
-  [ -n "$DSH_APPDIR" ] && [ -n "$DSH_ROOTFS" ]
+  [ -n "$DSH_ROOTFS" ]
 }
 
 dsh_state_link() {
@@ -194,5 +200,48 @@ dsh_publish_state_aliases() {
   [ -n "${BB:-}" ] && dsh_state_link "$STATEDIR/busybox" "$BB"
   [ -n "${CHAN:-}" ] && dsh_state_link "$STATEDIR/channel" "$CHAN"
   [ -n "${ROOTFS:-}" ] && dsh_state_link "$STATEDIR/rootfs" "$ROOTFS"
+  return 0
+}
+
+# Millisecond timing helpers for the worker and chroot runner. EPOCHREALTIME
+# is maintained by the Android mksh, so the common path does not fork a date
+# process. Timing is diagnostic only and must never fail the job.
+dsh_elapsed_ms() {
+  dem_start=$1
+  dem_end=${EPOCHREALTIME:-}
+  case "$dem_start" in
+    [0-9]*.[0-9]*) ;;
+    *) printf '0'; return 0 ;;
+  esac
+  case "$dem_end" in
+    [0-9]*.[0-9]*) ;;
+    *) printf '0'; return 0 ;;
+  esac
+  dem_s_sec=${dem_start%%.*}
+  dem_s_frac=${dem_start#*.}
+  dem_e_sec=${dem_end%%.*}
+  dem_e_frac=${dem_end#*.}
+  dem_s_frac=${dem_s_frac}000
+  dem_e_frac=${dem_e_frac}000
+  dem_s_ms=${dem_s_frac%"${dem_s_frac#???}"}
+  dem_e_ms=${dem_e_frac%"${dem_e_frac#???}"}
+  dem_ms=$(( (dem_e_sec - dem_s_sec) * 1000 + 10#$dem_e_ms - 10#$dem_s_ms ))
+  [ "$dem_ms" -lt 0 ] && dem_ms=0
+  printf '%s' "$dem_ms"
+  return 0
+}
+
+dsh_timing_add() {
+  dta_job=$1
+  dta_phase=$2
+  dta_ms=$3
+  [ -n "$dta_job" ] && [ -d "$dta_job" ] || return 0
+  case "$dta_phase" in
+    ''|*[!A-Za-z0-9_-]*) return 0 ;;
+  esac
+  case "$dta_ms" in
+    ''|*[!0-9]*) dta_ms=0 ;;
+  esac
+  printf '%s_ms=%s\n' "$dta_phase" "$dta_ms" >> "$dta_job/timing" 2>/dev/null || true
   return 0
 }
